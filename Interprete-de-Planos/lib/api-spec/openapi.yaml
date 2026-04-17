@@ -1,0 +1,306 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: plans
+    description: Architectural plan analysis operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /plans/analyses:
+    get:
+      operationId: listAnalyses
+      tags: [plans]
+      summary: List recent plan analyses
+      description: Returns recently analyzed plans
+      responses:
+        "200":
+          description: List of analyses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SavedAnalysis"
+
+  /plans/analyses/{id}:
+    get:
+      operationId: getAnalysis
+      tags: [plans]
+      summary: Get a specific plan analysis
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Analysis result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FullAnalysis"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /plans/stats:
+    get:
+      operationId: getPlanStats
+      tags: [plans]
+      summary: Get analysis statistics
+      description: Returns summary stats across all analyzed plans
+      responses:
+        "200":
+          description: Stats summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanStats"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    Point:
+      type: object
+      properties:
+        x:
+          type: number
+        y:
+          type: number
+      required:
+        - x
+        - y
+
+    DetectedRoom:
+      type: object
+      properties:
+        name:
+          type: string
+        area_m2:
+          type: number
+        perimeter_m:
+          type: number
+        height_m:
+          type: number
+        area_px:
+          type: number
+        perimeter_px:
+          type: number
+        points:
+          type: array
+          items:
+            $ref: "#/components/schemas/Point"
+      required:
+        - name
+        - area_m2
+        - perimeter_m
+        - height_m
+        - area_px
+        - perimeter_px
+        - points
+
+    DetectedWall:
+      type: object
+      properties:
+        start:
+          $ref: "#/components/schemas/Point"
+        end:
+          $ref: "#/components/schemas/Point"
+        length_m:
+          type: number
+        length_px:
+          type: number
+        type:
+          type: string
+          enum: [exterior, interior]
+        thickness_cm:
+          type: number
+      required:
+        - start
+        - end
+        - length_m
+        - length_px
+        - type
+        - thickness_cm
+
+    DetectedOpening:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [door, window]
+        center:
+          $ref: "#/components/schemas/Point"
+        radius_px:
+          type: number
+        width_m:
+          type: number
+        width_px:
+          type: number
+        angle_deg:
+          type: number
+        label:
+          type: string
+      required:
+        - type
+        - center
+        - radius_px
+        - width_m
+        - width_px
+        - angle_deg
+        - label
+
+    ImageSize:
+      type: object
+      properties:
+        width:
+          type: number
+        height:
+          type: number
+      required:
+        - width
+        - height
+
+    PlanAnalysisResult:
+      type: object
+      properties:
+        rooms:
+          type: array
+          items:
+            $ref: "#/components/schemas/DetectedRoom"
+        walls:
+          type: array
+          items:
+            $ref: "#/components/schemas/DetectedWall"
+        openings:
+          type: array
+          items:
+            $ref: "#/components/schemas/DetectedOpening"
+        scale_px_per_meter:
+          type: number
+        units:
+          type: string
+        image_size:
+          $ref: "#/components/schemas/ImageSize"
+        total_area_m2:
+          type: number
+        exterior_wall_count:
+          type: number
+        interior_wall_count:
+          type: number
+        door_count:
+          type: number
+        window_count:
+          type: number
+      required:
+        - rooms
+        - walls
+        - openings
+        - scale_px_per_meter
+        - units
+        - image_size
+        - total_area_m2
+        - exterior_wall_count
+        - interior_wall_count
+        - door_count
+        - window_count
+
+    SavedAnalysis:
+      type: object
+      properties:
+        id:
+          type: string
+        filename:
+          type: string
+        analyzed_at:
+          type: string
+        room_count:
+          type: number
+        wall_count:
+          type: number
+        total_area_m2:
+          type: number
+      required:
+        - id
+        - filename
+        - analyzed_at
+        - room_count
+        - wall_count
+        - total_area_m2
+
+    FullAnalysis:
+      type: object
+      properties:
+        id:
+          type: string
+        filename:
+          type: string
+        analyzed_at:
+          type: string
+        result:
+          $ref: "#/components/schemas/PlanAnalysisResult"
+      required:
+        - id
+        - filename
+        - analyzed_at
+        - result
+
+    PlanStats:
+      type: object
+      properties:
+        total_analyses:
+          type: number
+        total_rooms_detected:
+          type: number
+        total_walls_detected:
+          type: number
+        avg_rooms_per_plan:
+          type: number
+        avg_area_m2:
+          type: number
+      required:
+        - total_analyses
+        - total_rooms_detected
+        - total_walls_detected
+        - avg_rooms_per_plan
+        - avg_area_m2
